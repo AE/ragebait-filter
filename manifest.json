@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "Ragebait Filter",
+  "version": "0.1.0",
+  "description": "Highlights or hides ragebait headlines and short-form video on YouTube, Reddit and Facebook. Runs on your device.",
+  "minimum_chrome_version": "138",
+  "permissions": ["storage", "offscreen"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "options_page": "src/options/options.html",
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["src/defaults.js", "src/content/core.js", "src/content/adapters/youtube.js"],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.reddit.com/*", "https://old.reddit.com/*"],
+      "js": ["src/defaults.js", "src/content/core.js", "src/content/adapters/reddit.js"],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.facebook.com/*"],
+      "js": ["src/defaults.js", "src/content/core.js", "src/content/adapters/facebook.js"],
+      "css": ["src/content/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Ragebait Filter</h1>
+    <label class="switch" title="On / off">
+      <input type="checkbox" id="enabled"><span></span>
+    </label>
+  </header>
+
+  <section>
+    <div class="label">Action</div>
+    <div class="segmented" role="radiogroup" id="action">
+      <button type="button" role="radio" data-value="highlight">Highlight</button>
+      <button type="button" role="radio" data-value="block">Block</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="label row">
+      <span>Ragebait tolerance</span>
+      <output id="toleranceOut"></output>
+    </div>
+    <input type="range" id="tolerance" min="0" max="100" step="1" list="ticks">
+    <datalist id="ticks">
+      <option value="0"></option><option value="20"></option><option value="50"></option><option value="100"></option>
+    </datalist>
+    <div class="ticks"><span>Only positive</span><span>Politics OK</span><span>Show all</span></div>
+    <p class="hint" id="toleranceHint"></p>
+  </section>
+
+  <section>
+    <div class="label">Sites</div>
+    <label class="check"><input type="checkbox" data-site="youtube"> YouTube</label>
+    <label class="check"><input type="checkbox" data-site="reddit"> Reddit</label>
+    <label class="check"><input type="checkbox" data-site="facebook"> Facebook <small>(beta)</small></label>
+  </section>
+
+  <section>
+    <div class="label">Short-form video</div>
+    <label class="check"><input type="checkbox" data-sf="ytHideShorts"> Hide YouTube Shorts</label>
+    <label class="check"><input type="checkbox" data-sf="ytRedirectShorts"> Open Shorts as normal videos</label>
+    <label class="check"><input type="checkbox" data-sf="fbHideReels"> Hide Facebook Reels</label>
+    <label class="check"><input type="checkbox" data-sf="fbBlockReels"> Block Facebook Reels pages</label>
+    <label class="check"><input type="checkbox" data-sf="rdHideVideo"> Hide Reddit video-only posts</label>
+  </section>
+
+  <section class="status">
+    <div id="pageStats"></div>
+    <div id="engineStatus"></div>
+    <button type="button" id="nanoBtn" hidden>Boost accuracy (download Gemini Nano)</button>
+  </section>
+
+  <footer><a href="#" id="openOptions">Settings</a></footer>
+  <script src="../defaults.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

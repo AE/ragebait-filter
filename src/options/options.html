@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Ragebait Filter settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Ragebait Filter settings</h1>
+    <p class="muted">Nothing here is required. The extension works out of the box with its on-device model.</p>
+
+    <section>
+      <h2>Second opinion for borderline headlines</h2>
+      <p class="muted">Headlines scored close to your tolerance can be rechecked by a stronger model.</p>
+      <label class="check"><input type="checkbox" id="useNano"> Use Gemini Nano when available (Chrome only, on-device, free)</label>
+      <label>Borderline range: ± <input type="number" id="grayWidth" min="0" max="50" step="1"> points around your tolerance</label>
+    </section>
+
+    <section>
+      <h2>Your own API key (optional)</h2>
+      <p class="muted">Used for borderline headlines when Gemini Nano is not available. Headlines are sent directly to the provider you choose, using your key. Your key stays in this browser.</p>
+      <label>Provider
+        <select id="provider">
+          <option value="none">None</option>
+          <option value="groq">Groq (OpenAI-compatible)</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic</option>
+          <option value="gemini">Google Gemini API</option>
+          <option value="custom">Other OpenAI-compatible endpoint</option>
+        </select>
+      </label>
+      <div id="apiFields">
+        <label>Base URL <input type="url" id="baseUrl" placeholder="https://…"></label>
+        <label>Model <input type="text" id="model" placeholder="model name"></label>
+        <label>API key <input type="password" id="key" autocomplete="off"></label>
+      </div>
+      <button type="button" id="saveApi">Save</button> <span id="apiMsg" class="muted"></span>
+    </section>
+
+    <section>
+      <h2>Your corrections</h2>
+      <p class="muted">Headlines you marked as ragebait or not. These always win over the model.</p>
+      <table id="overrides"><thead><tr><th>Headline</th><th>Your call</th><th></th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section>
+      <h2>Maintenance</h2>
+      <button type="button" id="clearCache">Clear score cache</button>
+      <a href="../eval/eval.html" target="_blank">Open evaluation page</a>
+    </section>
+  </main>
+  <script src="../defaults.js"></script>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
