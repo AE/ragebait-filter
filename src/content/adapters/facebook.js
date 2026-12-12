@@ -11,14 +11,24 @@ function postFor(btn) {
   if (known && known.isConnected && known.contains(btn)) return known;
   let el = btn;
   let card = null;
+  const maxH = window.innerHeight * 2.5; // a post is rarely taller than this; the feed column is
   while (el.parentElement) {
     const p = el.parentElement;
-    if (p === document.body || p.matches('[role="main"], [role="feed"], [role="complementary"]')) break;
+    if (p === document.body || p.matches('[role="main"], [role="feed"], [role="complementary"], [role="navigation"]')) break;
     if (p.querySelectorAll(ACTIONS).length > 1) break;
+    const ph = p.offsetHeight;
+    if (ph > maxH) break;
+    // Reached a list of posts: parent has several sizable children and is much taller than us.
+    if (card && p.childElementCount >= 3 && ph > 1.8 * el.offsetHeight) {
+      const big = [...p.children].filter((c) => c.offsetHeight > 150).length;
+      if (big >= 2) break;
+    }
     card = p;
     el = p;
   }
-  if (card) cardOf.set(btn, card);
+  // Safety net: never treat a whole column as one post.
+  if (!card || card.offsetHeight > maxH || card.querySelector('[role="feed"], [role="navigation"]')) return null;
+  cardOf.set(btn, card);
   return card;
 }
 
