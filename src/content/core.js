@@ -72,6 +72,7 @@
   }
 
   function cards() {
+    if (adapter.findCards) return adapter.findCards();
     const all = [...document.querySelectorAll(adapter.cardSelector)];
     // Keep outermost cards only (some layouts nest card types).
     return all.filter((c) => !c.parentElement?.closest(adapter.cardSelector));
@@ -123,7 +124,7 @@
 
   function clear(card) {
     card.classList.remove('rb-flag', 'rb-blocked', 'rb-hidden', 'rb-pos');
-    card.querySelectorAll(':scope > .rb-badge, :scope > .rb-placeholder').forEach((n) => n.remove());
+    card.querySelectorAll(':scope > .rb-tag, :scope > .rb-placeholder').forEach((n) => n.remove());
     const sib = card.previousElementSibling;
     if (sib && sib.classList.contains('rb-placeholder')) sib.remove();
   }
@@ -156,13 +157,25 @@
       return;
     }
     card.classList.add('rb-flag', 'rb-pos');
+    const tag = document.createElement('div');
+    tag.className = 'rb-tag';
     const badge = document.createElement('button');
     badge.type = 'button';
     badge.className = 'rb-badge';
     badge.textContent = text;
     badge.title = `Scored by ${i.source}. Click to correct.`;
     badge.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); menu(badge, i); });
-    card.prepend(badge);
+    tag.append(badge);
+    // Block mode, revealed with Show: offer Hide to put it back.
+    if (settings.action === 'block' && i.shown) {
+      const hide = document.createElement('button');
+      hide.type = 'button';
+      hide.className = 'rb-badge rb-hide';
+      hide.textContent = 'Hide';
+      hide.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); i.shown = false; apply(card); });
+      tag.append(hide);
+    }
+    card.prepend(tag);
   }
 
   function menu(anchor, i) {
