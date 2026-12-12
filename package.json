@@ -1,0 +1,14 @@
+{
+  "name": "ragebait-filter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-device ragebait and short-form filter for YouTube, Reddit and Facebook",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "postinstall": "node scripts/vendor.mjs",
+    "package": "node scripts/vendor.mjs && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}

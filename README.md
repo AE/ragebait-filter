@@ -4,6 +4,7 @@ Chrome/Brave extension (Manifest V3) that highlights or hides ragebait headlines
 
 ## Try it locally
 
+0. `npm install` (fills `lib/` with Transformers.js and ONNX Runtime; they are not committed). Or use a release zip, which already includes them.
 1. `chrome://extensions` (or `brave://extensions`) → turn on **Developer mode**.
 2. **Load unpacked** → select this folder.
 3. Open YouTube or Reddit. The first run downloads the interim model (~25 MB) once, so the first page takes a few seconds.
@@ -40,7 +41,8 @@ python tools/train.py --labels data/labels.jsonl --test data/test.jsonl
 ```
 manifest.json
 prompts/system_prompt.txt     shared rubric
-lib/                          Transformers.js + ONNX Runtime (bundled, no CDN)
+lib/                          Transformers.js + ONNX Runtime, created by `npm install` (bundled in releases, never loaded from a CDN)
+scripts/                      vendor.mjs (fills lib/), package.mjs (`npm run package` → dist/ragebait-filter.zip)
 src/background.js             cache, cascade, messaging (service worker)
 src/offscreen/                hosts local model + Gemini Nano
 src/engines/                  rubric, local, nano, api (OpenAI-compatible, Anthropic, Gemini)
