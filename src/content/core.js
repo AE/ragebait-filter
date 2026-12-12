@@ -146,11 +146,16 @@
     stats.flagged++;
     const conf = typeof i.confidence === 'number' ? ` · ${Math.round(i.confidence * 100)}%` : '';
     const text = `${LABEL[i.category] || i.category}${conf}`;
+    // Hover text explains the decision: category score vs the user's tolerance.
+    const why = `${LABEL[i.category] || i.category} always counts as ${i.score}; your tolerance is ${settings.tolerance}.` +
+      (typeof i.confidence === 'number' ? ` The model was ${Math.round(i.confidence * 100)}% sure of the category.` : '') +
+      ` Scored by ${i.source}.`;
     if (settings.action === 'block' && !i.shown) {
       const ph = document.createElement('div');
       ph.className = 'rb-placeholder';
       ph.innerHTML = '<span></span> <button type="button">Show</button>';
       ph.firstChild.textContent = `Hidden: ${text}`;
+      ph.title = why;
       ph.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); i.shown = true; apply(card); });
       if (adapter.blockMode === 'collapse') { card.classList.add('rb-blocked'); card.prepend(ph); }
       else { card.classList.add('rb-hidden'); card.before(ph); }
@@ -163,7 +168,7 @@
     badge.type = 'button';
     badge.className = 'rb-badge';
     badge.textContent = text;
-    badge.title = `Scored by ${i.source}. Click to correct.`;
+    badge.title = `${why} Click to correct.`;
     badge.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); menu(badge, i); });
     tag.append(badge);
     // Block mode, revealed with Show: offer Hide to put it back.
