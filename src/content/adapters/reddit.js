@@ -10,5 +10,5 @@ RB.start({
   rootClasses: (s) => ({ 'rb-rd-video': s.shortForm.rdHideVideo }),
   redirect: null,
   // Comment text elements: new Reddit, then old.reddit.
-  comments: { selector: 'shreddit-comment > div[slot="comment"], .thing.comment > .entry .usertext-body > .md' },
+  comments: { selector: 'div[slot="comment"][id$="-comment-rtjson-content"], .thing.comment > .entry .usertext-body > .md' },
 });

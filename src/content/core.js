@@ -272,7 +272,8 @@
       chip.append(b);
     }
     if (hidden) el.classList.add('rb-c-hidden');
-    if (el.slot) chip.slot = el.slot; // Reddit renders comment text through a named shadow-DOM slot
+    // If the text is a direct slotted child of a shadow host, the label must use the same slot to render.
+    if (el.slot && el.parentElement?.shadowRoot) chip.slot = el.slot;
     el.before(chip);
     i.chip = chip;
   }
