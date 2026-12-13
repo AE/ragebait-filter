@@ -19,7 +19,11 @@ Debugging: "service worker" link on the extension card = background logs. The of
    - Uses `models/ragebait/` if you have trained it, otherwise the zero-shot `Xenova/mobilebert-uncased-mnli` from Hugging Face (weights only; runtime code is bundled in `lib/`).
 3. **Borderline headlines** (within ±15 of the tolerance slider) get a second opinion from Gemini Nano (Chrome only) or the user's own API key, if set.
 
-A headline is acted on when its score is **above** the tolerance slider (default 30).
+A headline is acted on when its category score is **above** the tolerance slider (default 30).
+
+### Comment labels (guesstimates)
+
+Comments on Reddit, YouTube and Facebook (beta) get a small label when the model leans one way with at least 50% certainty: **Truth**, **Lie**, or **Facetious** (a joke or remark, true or not, that spreads bigotry, hatred or ignorance). Opinions, questions and chatter get no label. These are guesses from a small on-device model, not fact-checks. Rules: `prompts/comment_prompt.txt`. Popup: turn labels off, or hide facetious comments.
 
 The classification rules live in one file, `prompts/system_prompt.txt`, used by Nano, API engines and the labeling script.
 

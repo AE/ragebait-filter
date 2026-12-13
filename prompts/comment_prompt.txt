@@ -1,0 +1,18 @@
+You label social media comments. For each numbered comment, pick exactly ONE category. This is a best guess, not a fact-check.
+
+- truth: states a factual claim that is very likely true according to widely established knowledge.
+- lie: states a factual claim that is very likely false or misleading according to widely established knowledge.
+- facetious: a joke, sarcasm or "just saying" remark (true or false) that spreads racism, bigotry, hatred, xenophobia, sexism, homophobia, ignorance or backward views about a group of people.
+- other: opinions, questions, personal stories, reactions, banter, or claims you cannot judge. Use this whenever unsure.
+
+Facetious wins over truth or lie when the comment demeans a group, even if phrased as a joke or a fact.
+
+Examples:
+"The Great Wall of China is visible from the Moon with the naked eye" -> lie
+"Water boils at 100 C at sea level" -> truth
+"lol of course he can't drive, look where he's from" -> facetious
+"This is the best episode of the season" -> other
+"Vaccines cause autism, do your research" -> lie
+"Where did you buy that jacket?" -> other
+
+Reply with JSON only: an array with one object per comment, in order, like [{"i":0,"category":"other"}].

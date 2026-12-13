@@ -38,7 +38,7 @@ export function scoreFromProbs(probs) {
 export const MIN_CONFIDENCE = 0.6;
 
 export function probsFromCategory(category) {
-  const c = CATEGORIES.includes(category) ? category : 'neutral';
+  const c = CATEGORIES.includes(category) || COMMENT_CATEGORIES.includes(category) ? category : 'neutral';
   return { [c]: 1 };
 }
 
@@ -68,8 +68,28 @@ export function inGrayZone(score, slider, width, confidence = 1) {
   return confidence < MIN_CONFIDENCE || Math.abs(score - slider) <= width / 2;
 }
 
+// ---------- comments ----------
+// Guesstimates only: 'other' (opinion, question, chatter) gets no label.
+export const COMMENT_CATEGORIES = ['other', 'truth', 'lie', 'facetious'];
+export const COMMENT_LABEL = { truth: 'Truth', lie: 'Lie', facetious: 'Facetious' };
+
+export function categoriesFor(kind) {
+  return kind === 'comment' ? COMMENT_CATEGORIES : CATEGORIES;
+}
+
+// Most likely category and its share of the probability.
+export function topCategory(probs, cats) {
+  let best = cats[0], bestP = -1, sum = 0;
+  for (const c of cats) {
+    const p = Number(probs[c] || 0);
+    sum += p;
+    if (p > bestP) { bestP = p; best = c; }
+  }
+  return { category: best, confidence: sum > 0 ? Math.round((bestP / sum) * 100) / 100 : 0 };
+}
+
 // Parse an LLM reply that should be [{"i":0,"category":"..."}].
-export function parseCategoryReply(text, n) {
+export function parseCategoryReply(text, n, cats = CATEGORIES) {
   const out = new Array(n).fill(null);
   if (!text) return out;
   const start = text.indexOf('[');
@@ -81,7 +101,7 @@ export function parseCategoryReply(text, n) {
   arr.forEach((o, idx) => {
     const i = Number.isInteger(o?.i) ? o.i : idx;
     const cat = String(o?.category || '').toLowerCase().trim();
-    if (i >= 0 && i < n && CATEGORIES.includes(cat)) out[i] = cat;
+    if (i >= 0 && i < n && cats.includes(cat)) out[i] = cat;
   });
   return out;
 }
@@ -90,22 +110,23 @@ export function numberedList(titles) {
   return titles.map((t, i) => `${i}. ${t}`).join('\n');
 }
 
-export const REPLY_SCHEMA = {
-  type: 'array',
-  items: {
-    type: 'object',
-    properties: {
-      i: { type: 'integer' },
-      category: { type: 'string', enum: CATEGORIES },
+export function replySchema(cats = CATEGORIES) {
+  return {
+    type: 'array',
+    items: {
+      type: 'object',
+      properties: { i: { type: 'integer' }, category: { type: 'string', enum: cats } },
+      required: ['i', 'category'],
     },
-    required: ['i', 'category'],
-  },
-};
+  };
+}
+export const REPLY_SCHEMA = replySchema(CATEGORIES);
 
-let cachedPrompt = null;
-export async function systemPrompt() {
-  if (cachedPrompt) return cachedPrompt;
-  const res = await fetch(chrome.runtime.getURL('prompts/system_prompt.txt'));
-  cachedPrompt = await res.text();
-  return cachedPrompt;
+const PROMPT_FILES = { headline: 'prompts/system_prompt.txt', comment: 'prompts/comment_prompt.txt' };
+const promptCache = {};
+export async function systemPrompt(kind = 'headline') {
+  if (promptCache[kind]) return promptCache[kind];
+  const res = await fetch(chrome.runtime.getURL(PROMPT_FILES[kind] || PROMPT_FILES.headline));
+  promptCache[kind] = await res.text();
+  return promptCache[kind];
 }

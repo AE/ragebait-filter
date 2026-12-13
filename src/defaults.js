@@ -11,6 +11,11 @@ globalThis.RB_DEFAULTS = {
     fbBlockReels: false,
     rdHideVideo: false,
   },
+  comments: {
+    enabled: true, // label comments Truth / Lie / Facetious (guesstimates)
+    hideFacetious: false,
+    minConfidence: 0.5, // below this, no label
+  },
   engines: {
     useNano: true,
     grayWidth: 15,
@@ -26,6 +31,7 @@ globalThis.rbMergeSettings = function (stored) {
     ...s,
     sites: { ...d.sites, ...(s.sites || {}) },
     shortForm: { ...d.shortForm, ...(s.shortForm || {}) },
+    comments: { ...d.comments, ...(s.comments || {}) },
     engines: { ...d.engines, ...(s.engines || {}), api: { ...d.engines.api, ...((s.engines || {}).api || {}) } },
   };
 };

@@ -1,7 +1,7 @@
 // Service worker: cache, cascade (local -> Nano / API for borderline titles), messaging.
 
 import './defaults.js';
-import { scoreFromProbs, inGrayZone, BASE_SCORE } from './engines/rubric.js';
+import { scoreFromProbs, inGrayZone, BASE_SCORE, topCategory, COMMENT_CATEGORIES, MIN_CONFIDENCE } from './engines/rubric.js';
 import { classifyApi } from './engines/api.js';
 
 const CACHE_DAYS = 30;
@@ -105,14 +105,14 @@ async function escalationEngine(s) {
   if (apiConfigured(s)) return 'api';
   return null;
 }
-async function runEngine(engine, titles, s) {
+async function runEngine(engine, titles, s, kind = 'headline') {
   const batch = engine === 'local' ? LOCAL_BATCH : LLM_BATCH;
   const out = [];
   for (let i = 0; i < titles.length; i += batch) {
     const chunk = titles.slice(i, i + batch);
     let res;
-    if (engine === 'api') res = await classifyApi(s.engines.api, chunk);
-    else res = (await offscreen(engine, { titles: chunk })).results;
+    if (engine === 'api') res = await classifyApi(s.engines.api, chunk, kind);
+    else res = (await offscreen(engine, { titles: chunk, kind })).results;
     out.push(...res);
   }
   return out;
@@ -177,12 +177,60 @@ async function classify(titles) {
   return results;
 }
 
+// ---------- comments ----------
+// Guesstimate labels for comments: truth / lie / facetious / other.
+// Returns [{ category, confidence, source }] in input order.
+async function classifyComments(texts) {
+  const s = await settings();
+  const keys = await Promise.all(texts.map((t) => hash('comment|' + t)));
+  const cached = await cacheGetMany(keys);
+  const results = cached.map((c) => (c ? { category: c.c, confidence: c.p, source: c.src, escalated: c.e } : null));
+  const need = results.map((r, i) => (r ? -1 : i)).filter((i) => i >= 0);
+  const fresh = new Set();
+
+  if (need.length) {
+    try {
+      const local = await runEngine('local', need.map((i) => texts[i]), s, 'comment');
+      need.forEach((i, k) => {
+        results[i] = { ...topCategory(local[k]?.probs || {}, COMMENT_CATEGORIES), source: 'local', escalated: false };
+        fresh.add(i);
+      });
+    } catch (e) {
+      console.warn('[ragebait] comment model failed', e);
+    }
+  }
+
+  // Unsure guesses that would show a label get a second opinion if available.
+  const unsure = results
+    .map((r, i) => (r && r.source === 'local' && !r.escalated && r.category !== 'other' && r.confidence < MIN_CONFIDENCE ? i : -1))
+    .filter((i) => i >= 0);
+  if (unsure.length) {
+    const engine = await escalationEngine(s);
+    if (engine) {
+      try {
+        const res = await runEngine(engine, unsure.map((i) => texts[i]), s, 'comment');
+        unsure.forEach((i, k) => {
+          if (!res[k]) return;
+          results[i] = { ...topCategory(res[k].probs, COMMENT_CATEGORIES), source: engine, escalated: true };
+          fresh.add(i);
+        });
+      } catch (e) {
+        console.warn('[ragebait] comment escalation failed', e);
+      }
+    }
+  }
+
+  cachePutMany([...fresh].map((i) => [keys[i], { c: results[i].category, p: results[i].confidence, src: results[i].source, e: !!results[i].escalated, t: Date.now() }])).catch(() => {});
+  return results;
+}
+
 // ---------- messages ----------
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.target === 'offscreen' || msg?.target === 'ui') return false;
   (async () => {
     switch (msg?.type) {
       case 'classify': return { ok: true, results: await classify(msg.titles || []) };
+      case 'classify-comments': return { ok: true, results: await classifyComments(msg.texts || []) };
       case 'feedback': {
         const k = await hash(msg.title);
         const { overrides = {} } = await chrome.storage.local.get('overrides');

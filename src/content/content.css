@@ -62,3 +62,15 @@ html.rb-rd-video div.thing[data-domain="v.redd.it"] {
 
 /* Hide button shown next to the badge after "Show" in block mode */
 .rb-badge.rb-hide { background: rgba(60, 60, 60, 0.9); }
+
+/* Comment labels (guesstimates) */
+.rb-cchip {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+  margin: 2px 0 4px; padding: 0 8px; border-radius: 999px;
+  font: 600 11px/1.7 system-ui, sans-serif; color: #fff; cursor: help;
+}
+.rb-c-truth { background: rgba(20, 130, 60, 0.9); }
+.rb-c-lie { background: rgba(200, 0, 0, 0.92); }
+.rb-c-facetious { background: rgba(130, 30, 160, 0.92); }
+.rb-cchip button { all: unset; cursor: pointer; text-decoration: underline; font-weight: 600; }
+.rb-c-hidden { display: none !important; }

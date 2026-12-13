@@ -19,6 +19,7 @@ RB.start({
     return '';
   },
   rootClasses: (s) => ({ 'rb-yt-shorts': s.shortForm.ytHideShorts }),
+  comments: { selector: 'ytd-comment-view-model #content-text, ytd-comment-renderer #content-text' },
   redirect(url, s) {
     if (!s.shortForm.ytRedirectShorts) return null;
     const m = url.pathname.match(/^\/shorts\/([\w-]+)/);

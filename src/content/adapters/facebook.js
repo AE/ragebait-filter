@@ -62,6 +62,18 @@ RB.start({
     return parts.join('. ').slice(0, 220);
   },
   rootClasses: (s) => ({ 'rb-fb-reels': s.shortForm.fbHideReels }),
+  // Comments and replies are articles labelled "Comment by …" / "Reply by …" (English UI).
+  comments: {
+    find() {
+      const out = [];
+      for (const art of document.querySelectorAll('[role="article"][aria-label^="Comment by"], [role="article"][aria-label^="Reply by"]')) {
+        const text = [...art.querySelectorAll('div[dir="auto"]')]
+          .find((n) => n.closest('[role="article"]') === art && n.innerText.trim().length > 0);
+        if (text) out.push(text);
+      }
+      return out;
+    },
+  },
   redirect(url, s) {
     if (!s.shortForm.fbBlockReels) return null;
     return /^\/(reel|reels)\//.test(url.pathname) ? `${url.origin}/` : null;

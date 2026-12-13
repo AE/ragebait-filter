@@ -12,7 +12,7 @@
   const queue = new Set();
   let flushTimer = null;
   let stats = { seen: 0, scored: 0, flagged: 0, adapterOk: true };
-  let io;
+  let io, cio;
 
   const siteOn = () => settings.enabled && settings.sites[adapter.id];
 
@@ -31,10 +31,17 @@
     let scanTimer = null;
     const scheduleScan = () => {
       if (scanTimer) return;
-      scanTimer = setTimeout(() => { scanTimer = null; scan(); }, 300);
+      scanTimer = setTimeout(() => { scanTimer = null; scan(); scanComments(); }, 300);
     };
     new MutationObserver(scheduleScan).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    cio = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) { cio.unobserve(e.target); enqueueComment(e.target); }
+      }
+    }, { rootMargin: '600px 0px' });
+
     scan();
+    scanComments();
 
     // SPA navigations (YouTube, Facebook, Reddit) don't reload the page.
     let lastUrl = location.href;
@@ -52,6 +59,7 @@
       settings = await rbLoadSettings();
       applyRootClasses();
       if (changes.overrides) { forgetAll(); scan(); } else reapplyAll();
+      reapplyComments(); scanComments();
     });
 
     chrome.runtime.onMessage.addListener((msg, _s, sendResponse) => {
@@ -181,6 +189,92 @@
       tag.append(hide);
     }
     card.prepend(tag);
+  }
+
+  // ---------- comments: Truth / Lie / Facetious guesstimates ----------
+  const CLABEL = { truth: 'Truth', lie: 'Lie', facetious: 'Facetious' };
+  const cinfo = new WeakMap(); // comment text element -> { text, category, confidence, source, chip, shown }
+  const cqueue = new Set();
+  let cflushTimer = null;
+
+  const commentsOn = () => siteOn() && settings.comments.enabled && adapter.comments;
+
+  function commentEls() {
+    const c = adapter.comments;
+    return c.find ? c.find() : [...document.querySelectorAll(c.selector)];
+  }
+
+  function scanComments() {
+    if (!commentsOn()) return;
+    for (const el of commentEls()) {
+      const text = (el.innerText || '').replace(/\s+/g, ' ').trim();
+      if (text.length < 15) continue; // too short to judge
+      const prev = cinfo.get(el);
+      if (prev && prev.text === text) continue;
+      if (prev) clearComment(el);
+      cinfo.set(el, { text });
+      cio.observe(el);
+    }
+  }
+
+  function enqueueComment(el) {
+    cqueue.add(el);
+    if (cqueue.size >= BATCH) flushComments();
+    else if (!cflushTimer) cflushTimer = setTimeout(flushComments, FLUSH_MS);
+  }
+
+  async function flushComments() {
+    clearTimeout(cflushTimer); cflushTimer = null;
+    const batch = [...cqueue].slice(0, BATCH);
+    batch.forEach((c) => cqueue.delete(c));
+    if (cqueue.size) cflushTimer = setTimeout(flushComments, FLUSH_MS);
+    const items = batch.map((el) => [el, cinfo.get(el)]).filter(([, i]) => i && i.category === undefined);
+    if (!items.length) return;
+    let res;
+    try {
+      res = await chrome.runtime.sendMessage({ type: 'classify-comments', texts: items.map(([, i]) => i.text.slice(0, 400)) });
+    } catch { return; }
+    if (!res?.ok) return;
+    items.forEach(([el, i], k) => {
+      const r = res.results[k];
+      if (!r || cinfo.get(el) !== i) return;
+      Object.assign(i, r);
+      applyComment(el);
+    });
+  }
+
+  function clearComment(el) {
+    const i = cinfo.get(el);
+    if (i?.chip) { i.chip.remove(); i.chip = null; }
+    el.classList.remove('rb-c-hidden');
+  }
+
+  function reapplyComments() {
+    for (const el of commentEls()) if (cinfo.get(el)?.category !== undefined) applyComment(el); else clearComment(el);
+  }
+
+  function applyComment(el) {
+    const i = cinfo.get(el);
+    clearComment(el);
+    if (!commentsOn() || !i || !CLABEL[i.category] || (i.confidence ?? 0) < settings.comments.minConfidence) return;
+    const pct = Math.round((i.confidence ?? 0) * 100);
+    const hidden = i.category === 'facetious' && settings.comments.hideFacetious && !i.shown;
+    const chip = document.createElement('div');
+    chip.className = `rb-cchip rb-c-${i.category}`;
+    chip.textContent = `${CLABEL[i.category]} · ${pct}%` + (hidden ? ' · hidden' : '');
+    chip.title = `Guesstimate by ${i.source === 'local' ? 'the on-device model' : i.source}, not a fact-check. ` +
+      `${pct}% sure.` + (i.category === 'facetious' ? ' Facetious = a joke or remark that spreads bigotry, hatred or ignorance.' : '');
+    if (i.category === 'facetious' && settings.comments.hideFacetious) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = hidden ? 'Show' : 'Hide';
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); i.shown = hidden; applyComment(el); });
+      chip.append(b);
+    }
+    if (hidden) el.classList.add('rb-c-hidden');
+    if (el.slot) chip.slot = el.slot; // Reddit renders comment text through a named shadow-DOM slot
+    el.before(chip);
+    i.chip = chip;
   }
 
   function menu(anchor, i) {

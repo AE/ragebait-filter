@@ -8,8 +8,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.target !== 'offscreen') return false;
   (async () => {
     switch (msg.type) {
-      case 'local': return { ok: true, results: await classifyLocal(msg.titles) };
-      case 'nano': return { ok: true, results: await classifyNano(msg.titles) };
+      case 'local': return { ok: true, results: await classifyLocal(msg.titles, msg.kind) };
+      case 'nano': return { ok: true, results: await classifyNano(msg.titles, msg.kind) };
       case 'status': return { ok: true, local: localStatus(), nano: await nanoAvailability() };
       case 'warmup':
         warmUp((p) => {

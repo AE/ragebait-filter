@@ -1,7 +1,7 @@
 // Optional engines that use the user's own API key. Calls go straight from the
 // extension to the provider; nothing passes through any server of ours.
 
-import { systemPrompt, numberedList, parseCategoryReply, probsFromCategory } from './rubric.js';
+import { systemPrompt, numberedList, parseCategoryReply, probsFromCategory, categoriesFor } from './rubric.js';
 
 export const PRESETS = {
   groq: { kind: 'openai', baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b' },
@@ -27,9 +27,9 @@ async function post(url, headers, body) {
 }
 
 // cfg: { kind, baseUrl, model, key }
-export async function classifyApi(cfg, titles) {
+export async function classifyApi(cfg, titles, kind = 'headline') {
   if (!cfg?.key || !cfg?.baseUrl || !cfg?.model) throw new Error('api-not-configured');
-  const sys = await systemPrompt();
+  const sys = await systemPrompt(kind);
   const user = numberedList(titles);
   const base = cfg.baseUrl.replace(/\/+$/, '');
   let text = '';
@@ -59,5 +59,5 @@ export async function classifyApi(cfg, titles) {
     text = j.choices?.[0]?.message?.content || '';
   }
 
-  return parseCategoryReply(text, titles.length).map((c) => (c ? { probs: probsFromCategory(c) } : null));
+  return parseCategoryReply(text, titles.length, categoriesFor(kind)).map((c) => (c ? { probs: probsFromCategory(c) } : null));
 }

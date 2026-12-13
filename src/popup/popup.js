@@ -22,6 +22,7 @@ function render() {
   $('#toleranceHint').textContent = toleranceHint(settings.tolerance);
   document.querySelectorAll('[data-site]').forEach((c) => { c.checked = settings.sites[c.dataset.site]; });
   document.querySelectorAll('[data-sf]').forEach((c) => { c.checked = settings.shortForm[c.dataset.sf]; });
+  document.querySelectorAll('[data-cm]').forEach((c) => { c.checked = settings.comments[c.dataset.cm]; });
 }
 
 async function status() {
@@ -68,6 +69,7 @@ $('#tolerance').addEventListener('input', (e) => { settings.tolerance = Number(e
 $('#tolerance').addEventListener('change', save);
 document.querySelectorAll('[data-site]').forEach((c) => c.addEventListener('change', () => { settings.sites[c.dataset.site] = c.checked; save(); }));
 document.querySelectorAll('[data-sf]').forEach((c) => c.addEventListener('change', () => { settings.shortForm[c.dataset.sf] = c.checked; save(); }));
+document.querySelectorAll('[data-cm]').forEach((c) => c.addEventListener('change', () => { settings.comments[c.dataset.cm] = c.checked; save(); }));
 $('#openOptions').addEventListener('click', (e) => { e.preventDefault(); chrome.runtime.openOptionsPage(); });
 
 (async () => {
