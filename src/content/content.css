@@ -71,6 +71,6 @@ html.rb-rd-video div.thing[data-domain="v.redd.it"] {
 }
 .rb-c-truth { background: rgba(20, 130, 60, 0.9); }
 .rb-c-lie { background: rgba(200, 0, 0, 0.92); }
-.rb-c-facetious { background: rgba(130, 30, 160, 0.92); }
+.rb-c-facetious { background: #5b3a29; }
 .rb-cchip button { all: unset; cursor: pointer; text-decoration: underline; font-weight: 600; }
 .rb-c-hidden { display: none !important; }
